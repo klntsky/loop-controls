@@ -1,6 +1,6 @@
 {
   "name": "loop-controls",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "break/continue controls for loops and higher-order functions (sync, async, concurrent). Designed to compose with ts-pattern.",
   "type": "module",
   "main": "./dist/index.js",
