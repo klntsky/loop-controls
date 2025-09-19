@@ -15,7 +15,7 @@ async function* createAsyncGenerator<T>(items: T[]): AsyncGenerator<T> {
   }
 }
 
-describe('looped-async', () => {
+describe('loop-controls-async', () => {
   describe('forEachAsync', () => {
     it('should iterate over all items when no control flow is used', async () => {
       const items = [1, 2, 3, 4, 5];

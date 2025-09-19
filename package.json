@@ -1,6 +1,6 @@
 {
-  "name": "looped",
-  "version": "1.0.1",
+  "name": "loop-controls",
+  "version": "1.0.0",
   "description": "break/continue controls for loops and higher-order functions (sync, async, concurrent). Designed to compose with ts-pattern.",
   "type": "module",
   "main": "./dist/index.js",
@@ -39,12 +39,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/klntsky/looped.git"
+    "url": "git+https://github.com/klntsky/loop-controls.git"
   },
   "bugs": {
-    "url": "https://github.com/klntsky/looped/issues"
+    "url": "https://github.com/klntsky/loop-controls/issues"
   },
-  "homepage": "https://github.com/klntsky/looped#readme",
+  "homepage": "https://github.com/klntsky/loop-controls#readme",
   "devDependencies": {
     "@types/jest": "^30.0.0",
     "jest": "^30.1.3",

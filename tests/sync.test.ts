@@ -1,7 +1,7 @@
 import { forEach, reduce, find } from '../src/sync.js';
 import { $control } from '../src/core.js';
 
-describe('looped-sync', () => {
+describe('loop-controls-sync', () => {
   describe('forEach', () => {
     it('should iterate over all items when no control flow is used', () => {
       const items = [1, 2, 3, 4, 5];

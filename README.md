@@ -1,4 +1,4 @@
-# looped
+# loop-controls
 
 `break`/`continue` for loops used together with higher-order functions - sync, async, and bounded-concurrent - designed to compose cleanly with [`ts-pattern`](https://www.npmjs.com/package/ts-pattern).
 
@@ -24,10 +24,10 @@ for (const item of items) {
 
 ### Solution
 
-With `looped`, you can break/continue from within callbacks by using the control object `$`:
+With `loop-controls`, you can break/continue from within callbacks by using the control object `$`:
 
 ```typescript
-import { forEach } from "looped";
+import { forEach } from "loop-controls";
 import { match } from "ts-pattern";
 
 type Item = { type: "this" } | { type: "that" };
@@ -78,7 +78,7 @@ All handlers receive a `control` object `$` with methods:
 - `count(start?, step?)` - counting sequence
 
 ```ts
-import { forEach, range } from "looped";
+import { forEach, range } from "loop-controls";
 
 // Traditional: for (let i = 0; i < 10; i++)
 forEach(range(10), (i, $) => {

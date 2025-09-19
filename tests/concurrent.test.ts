@@ -1,7 +1,7 @@
 import { forEachConcurrent } from '../src/concurrent.js';
 import { $control } from '../src/core.js';
 
-describe('looped-concurrent', () => {
+describe('loop-controls-concurrent', () => {
   describe('forEachConcurrent', () => {
     it('should process all items concurrently when no control flow is used', async () => {
       const items = [1, 2, 3, 4, 5];

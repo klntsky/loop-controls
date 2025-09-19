@@ -1,6 +1,6 @@
 import { range, repeat, count } from '../src/iterables.js';
 
-describe('looped-iterables', () => {
+describe('loop-controls-iterables', () => {
   describe('range', () => {
     it('should create range from 0 to n-1 with single argument', () => {
       const result = Array.from(range(5));
