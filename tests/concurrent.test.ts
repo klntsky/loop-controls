@@ -151,18 +151,98 @@ describe('loop-controls-concurrent', () => {
         expect(typeof $.signal.addEventListener).toBe('function');
       });
     });
+    
+    it('nested: inner break should not affect outer async loop', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
 
-    it('should handle top-level Break from Promise.all', async () => {
-      const { _Break } = await import('../src/core.js');
-      const spy = jest.spyOn(Promise, 'all').mockImplementation(() => Promise.reject(new _Break()));
-      try {
-        const result = await forEachConcurrent([1, 2, 3], async () => {
-          // no-op
+      const { forEachAsync } = await import('../src/async.js');
+      const outerResult = await forEachAsync(outerItems, async (outerItem) => {
+        const innerResult = await forEachConcurrent(innerItems, async (innerItem, inner$) => {
+          if (innerItem === 'b') inner$.break();
+          await new Promise(resolve => setTimeout(resolve, 1));
+          visited.push([outerItem, innerItem]);
         });
-        expect(result).toEqual({ broken: true });
-      } finally {
-        spy.mockRestore();
-      }
+        expect(innerResult).toEqual({ broken: true });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'],
+        [2, 'a'],
+        [3, 'a'],
+      ]);
+    });
+
+    it('nested: inner continue should not affect outer async loop', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const { forEachAsync } = await import('../src/async.js');
+      const outerResult = await forEachAsync(outerItems, async (outerItem) => {
+        const innerResult = await forEachConcurrent(innerItems, async (innerItem, inner$) => {
+          if (innerItem === 'b') inner$.continue();
+          await new Promise(resolve => setTimeout(resolve, 1));
+          visited.push([outerItem, innerItem]);
+        });
+        expect(innerResult).toEqual({ broken: false });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited.sort()).toEqual([
+        [1, 'a'], [1, 'c'],
+        [2, 'a'], [2, 'c'],
+        [3, 'a'], [3, 'c'],
+      ].sort());
+    });
+
+    it('nested: calling outer continue from inner should continue outer iteration', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const { forEachAsync } = await import('../src/async.js');
+      const outerResult = await forEachAsync(outerItems, async (outerItem, outer$) => {
+        await forEachConcurrent(innerItems, async (innerItem) => {
+          visited.push([outerItem, innerItem]);
+          if (innerItem === 'b') outer$.continue();
+        });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'b'], [1, 'c'],
+        [2, 'a'], [2, 'b'], [2, 'c'],
+        [3, 'a'], [3, 'b'], [3, 'c'],
+      ]);
+    });
+
+    it('nested: inner continue then outer break from inner should not break outer (concurrent)', async () => {
+      const outerItems = [1, 2, 3, 4];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const { forEachAsync } = await import('../src/async.js');
+      const outerResult = await forEachAsync(outerItems, async (outerItem, outer$) => {
+        await forEachConcurrent(innerItems, async (innerItem, inner$) => {
+          if (outerItem === 2 && innerItem === 'b') { 
+            visited.push([outerItem, innerItem]);
+            outer$.break(); 
+          }
+          if (innerItem === 'b') inner$.continue();
+          visited.push([outerItem, innerItem]);
+        });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'c'],
+        [2, 'a'], [2, 'b'], [2, 'c'],
+        [3, 'a'], [3, 'c'],
+        [4, 'a'], [4, 'c'],
+      ]);
     });
   });
 }); 

@@ -1,4 +1,4 @@
-import { $control as $, _Break, _Continue, type Control } from "./core.js";
+import { _Break as BaseBreak, _Continue as BaseContinue, type Control } from "./core.js";
 
 export type ConcurrentControl = Control & { signal: AbortSignal };
 
@@ -9,6 +9,9 @@ export async function forEachConcurrent<T>(
 ): Promise<{ broken: false } | { broken: true }> {
   if (concurrency !== undefined && concurrency < 1) concurrency = 1;
 
+  class LoopBreak<T = unknown> extends BaseBreak<T> {}
+  class LoopContinue extends BaseContinue {}
+
   const c = new AbortController();
   const { signal } = c;
   let broken = false;
@@ -16,8 +19,12 @@ export async function forEachConcurrent<T>(
 
   const ctrl: ConcurrentControl = {
     signal,
-    continue: (): never => { throw new _Continue(); },
-    break: (value?: unknown): never => { c.abort(); throw new _Break(value); },
+    continue: (): never => { throw new LoopContinue(); },
+    break: (value?: unknown): never => { c.abort(); throw new LoopBreak(value); },
+  };
+
+  const isControlError = (e: unknown): boolean => {
+    return e instanceof LoopBreak || e instanceof LoopContinue || e instanceof BaseBreak || e instanceof BaseContinue;
   };
 
   const worker = async () => {
@@ -28,8 +35,8 @@ export async function forEachConcurrent<T>(
       try {
         await fn(item, ctrl, i);
       } catch (e) {
-        if (e instanceof _Continue) continue;
-        if (e instanceof _Break) { broken = true; return; }
+        if (e instanceof LoopContinue || e instanceof BaseContinue) continue;
+        if (e instanceof LoopBreak || e instanceof BaseBreak) { broken = true; return; }
         c.abort();
         throw e;
       }
@@ -41,7 +48,7 @@ export async function forEachConcurrent<T>(
   try {
     await Promise.all(workers);
   } catch (e) {
-    if (!(e instanceof _Break) && !(e instanceof _Continue)) throw e;
+    if (!isControlError(e)) throw e;
     broken = true;
   }
 

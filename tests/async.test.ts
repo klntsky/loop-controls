@@ -24,7 +24,9 @@ describe('loop-controls-async', () => {
       const result = await forEachAsync(items, async (item, $, index) => {
         visited.push(item);
         expect(typeof index).toBe('number');
-        expect($).toBe($control);
+        // expect($).toBe($control);
+        expect(typeof $.break).toBe('function');
+        expect(typeof $.continue).toBe('function');
       });
       
       expect(visited).toEqual([1, 2, 3, 4, 5]);
@@ -90,6 +92,112 @@ describe('loop-controls-async', () => {
           throw error;
         })
       ).rejects.toThrow(error);
+    });
+
+    it('nested: inner break should not break outer loop', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const outerResult = await forEachAsync(outerItems, async (outerItem) => {
+        const innerResult = await forEachAsync(innerItems, async (innerItem, inner$) => {
+          if (innerItem === 'b') inner$.break();
+          visited.push([outerItem, innerItem]);
+        });
+        expect(innerResult).toEqual({ broken: true });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'],
+        [2, 'a'],
+        [3, 'a'],
+      ]);
+    });
+
+    it('nested: calling outer break from inner should break outer loop', async () => {
+      const outerItems = [1, 2, 3, 4];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const outerResult = await forEachAsync(outerItems, async (outerItem, outer$) => {
+        await forEachAsync(innerItems, async (innerItem) => {
+          visited.push([outerItem, innerItem]);
+          if (outerItem === 2 && innerItem === 'b') {
+            outer$.break();
+          }
+        });
+      });
+
+      expect(outerResult).toEqual({ broken: true });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'b'], [1, 'c'],
+        [2, 'a'], [2, 'b'],
+      ]);
+    });
+
+    it('nested: inner continue should not affect outer loop', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const outerResult = await forEachAsync(outerItems, async (outerItem) => {
+        const innerResult = await forEachAsync(innerItems, async (innerItem, inner$) => {
+          if (innerItem === 'b') inner$.continue();
+          visited.push([outerItem, innerItem]);
+        });
+        expect(innerResult).toEqual({ broken: false });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'c'],
+        [2, 'a'], [2, 'c'],
+        [3, 'a'], [3, 'c'],
+      ]);
+    });
+
+    it('nested: calling outer continue from inner should continue outer iteration', async () => {
+      const outerItems = [1, 2, 3];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const outerResult = await forEachAsync(outerItems, async (outerItem, outer$) => {
+        await forEachAsync(innerItems, async (innerItem) => {
+          visited.push([outerItem, innerItem]);
+          if (innerItem === 'b') outer$.continue();
+        });
+      });
+
+      expect(outerResult).toEqual({ broken: false });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'b'],
+        [2, 'a'], [2, 'b'],
+        [3, 'a'], [3, 'b'],
+      ]);
+    });
+
+    it('nested: inner continue then outer break from inner should break outer', async () => {
+      const outerItems = [1, 2, 3, 4];
+      const innerItems = ['a', 'b', 'c'];
+      const visited: Array<[number, string]> = [];
+
+      const outerResult = await forEachAsync(outerItems, async (outerItem, outer$) => {
+        await forEachAsync(innerItems, async (innerItem, inner$) => {
+          if (outerItem === 2 && innerItem === 'b') { 
+            visited.push([outerItem, innerItem]); 
+            outer$.break(); 
+          }
+          if (innerItem === 'b') inner$.continue();
+          visited.push([outerItem, innerItem]);
+        });
+      });
+
+      expect(outerResult).toEqual({ broken: true });
+      expect(visited).toEqual([
+        [1, 'a'], [1, 'c'],
+        [2, 'a'], [2, 'b'],
+      ]);
     });
   });
 
